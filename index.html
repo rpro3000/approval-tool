@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>На согласование — Генератор PDF</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  header.app {
+    background: #1d3a6e;
+    color: #fff;
+    padding: 18px 28px;
+  }
+  header.app h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  header.app .sub {
+    font-size: 12px;
+    opacity: 0.75;
+    margin-top: 4px;
+  }
+
+  main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 28px;
+  }
+
+  fieldset {
+    border: 1px solid #d2d2d7;
+    border-radius: 10px;
+    padding: 16px 20px 20px;
+    margin: 0 0 16px;
+    background: #fff;
+  }
+  fieldset legend {
+    padding: 0 8px;
+    font-weight: 600;
+    color: #1d3a6e;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  fieldset .hint {
+    font-size: 12px;
+    color: #6e6e73;
+    margin-top: 6px;
+  }
+
+  .drop-zone {
+    border: 2px dashed #c7c7cc;
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .drop-zone:hover { border-color: #1d3a6e; background: #fafbff; }
+  .drop-zone.has-file {
+    border-style: solid;
+    border-color: #34c759;
+    background: #f0faf3;
+  }
+  .drop-zone input[type=file] { display: none; }
+  .drop-zone .icon { font-size: 28px; margin-bottom: 6px; opacity: 0.7; }
+  .drop-zone .filename { font-weight: 600; color: #1d3a6e; }
+
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; min-width: 140px; }
+  .row label { display: block; font-size: 12px; color: #6e6e73; margin-bottom: 4px; }
+  .row input[type=date] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d2d2d7;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+  }
+
+  .checks label {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0;
+    cursor: pointer;
+  }
+  .checks input { transform: scale(1.1); }
+
+  button.primary {
+    width: 100%;
+    background: #1d3a6e;
+    color: #fff;
+    border: 0;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button.primary:hover:not(:disabled) { background: #15295a; }
+  button.primary:disabled { background: #aeaeb2; cursor: not-allowed; }
+
+  button.secondary {
+    background: #fff;
+    color: #1d3a6e;
+    border: 1px solid #1d3a6e;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.secondary:hover { background: #f0f4ff; }
+
+  .error {
+    background: #ffeaea;
+    border: 1px solid #ff3b30;
+    color: #ad1f1f;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 12px 0;
+  }
+  .info-box {
+    background: #f0f4ff;
+    border: 1px solid #1d3a6e;
+    color: #1d3a6e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 12px 0;
+  }
+
+  /* Preview area — looks like the printed approval doc */
+  #preview-area {
+    background: #fff;
+    border: 1px solid #d2d2d7;
+    border-radius: 10px;
+    margin-top: 24px;
+    overflow: hidden;
+  }
+  #preview-area .toolbar {
+    background: #f5f5f7;
+    border-bottom: 1px solid #d2d2d7;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #preview-area .toolbar .stats {
+    font-size: 13px;
+    color: #6e6e73;
+  }
+  #preview-area .toolbar .stats strong { color: #1d3a6e; }
+
+  /* Document ready for printing */
+  .approval-doc {
+    padding: 30px 36px;
+    color: #000;
+    font-family: "Times New Roman", Georgia, serif;
+  }
+  .approval-doc h1 {
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    margin: 0 0 14px;
+  }
+  .approval-doc table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+    table-layout: fixed;
+  }
+  .approval-doc th, .approval-doc td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .approval-doc th {
+    background: #cdd9eb;
+    font-weight: bold;
+    text-align: center;
+    font-size: 10px;
+  }
+  .approval-doc tr:nth-child(even) td { background: #f6f8fb; }
+  .approval-doc td.num { text-align: center; }
+  .approval-doc td.amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .approval-doc tfoot td { background: #cdd9eb !important; font-weight: bold; }
+  /* Длинные слова в назначении — допустимый разрыв (для очень длинных ИНН/реквизитов) */
+  .approval-doc td.purpose { word-break: break-word; }
+
+  /* === Группированный режим === */
+  .approval-doc .cat-block { margin: 12px 0 16px; page-break-inside: auto; }
+  .approval-doc .cat-header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--cat-bg);
+    border-bottom: 2px solid var(--cat-accent);
+    padding: 8px 12px;
+    font-weight: bold;
+    font-size: 12px;
+  }
+  .approval-doc .cat-header .cat-name { color: #000; }
+  .approval-doc .cat-header .cat-meta { color: #444; font-size: 11px; }
+
+  .approval-doc h2.summary-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin: 24px 0 8px;
+    color: #000;
+    page-break-before: auto;
+  }
+  .approval-doc .summary-table th {
+    background: #1e293b;
+    color: #fff;
+    font-size: 10px;
+  }
+  .approval-doc .summary-table tfoot td {
+    background: #f1f5f9 !important;
+    border-top: 2px solid #374151;
+    font-weight: bold;
+  }
+  .approval-doc .summary-table .cat-swatch { padding: 0; min-width: 30px; }
+
+  /* PRINT STYLESHEET — компактная вёрстка для A4 landscape */
+  @page { size: A4 landscape; margin: 0.7cm 0.6cm; }
+  @media print {
+    /* Скрываем всё кроме самого документа */
+    header.app,
+    main > *:not(#preview-area),
+    #preview-area .toolbar {
+      display: none !important;
+    }
+    body { background: #fff; }
+    main { max-width: none; padding: 0; margin: 0; }
+    #preview-area { border: 0; margin: 0; box-shadow: none; }
+    .approval-doc { padding: 0; }
+
+    .approval-doc h1 { font-size: 13pt; margin: 0 0 8pt; }
+
+    /* Сжатый шрифт таблицы — чтобы все колонки влезли */
+    .approval-doc table { font-size: 8pt; }
+    .approval-doc th { font-size: 7.5pt; padding: 3px 4px; }
+    .approval-doc td { padding: 3px 4px; line-height: 1.25; }
+
+    /* Повтор шапки таблицы на каждой странице */
+    .approval-doc thead { display: table-header-group; }
+    .approval-doc tfoot { display: table-row-group; }
+
+    /* Не разрывать строку платежа между страницами */
+    .approval-doc tbody tr { page-break-inside: avoid; }
+
+    /* Отключаем зебру в печати — экономит чернила, чище выглядит */
+    .approval-doc tr:nth-child(even) td { background: #fff !important; }
+
+    /* Шапки категорий и сводная таблица — печатать цветами */
+    .approval-doc .cat-header,
+    .approval-doc .summary-table th,
+    .approval-doc .summary-table .cat-swatch,
+    .approval-doc .summary-table tfoot td {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .approval-doc h2.summary-title { page-break-before: auto; margin-top: 14pt; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>На согласование — Генератор PDF</h1>
+  <div class="sub">Из выгрузки платёжных поручений 1С → PDF для подписи акционеру</div>
+</header>
+
+<main>
+  <form id="form">
+    <fieldset>
+      <legend>1. Файл из 1С</legend>
+      <label class="drop-zone" id="dropZone">
+        <input type="file" id="xls" accept=".xls,.xlsx">
+        <div class="icon">📄</div>
+        <div id="dropLabel">Перетащи xls/xlsx сюда или кликни</div>
+        <div class="hint">Выгрузка платёжных поручений из 1С (с заголовками: Дата · Номер · Сумма · Назначение · Получатель · Вид операции)</div>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Период</legend>
+      <div class="row">
+        <div>
+          <label>С даты</label>
+          <input type="date" id="dateFrom">
+        </div>
+        <div>
+          <label>По дату</label>
+          <input type="date" id="dateTo">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Опции</legend>
+      <div class="checks">
+        <label><input type="checkbox" id="grouped"> <strong>Сгруппировать по категориям</strong> (Зарплата · Налоги · Электро · CAPEX · …)</label>
+        <label><input type="checkbox" id="inclTransfers"> Включить внутренние переводы между счетами организации</label>
+        <label><input type="checkbox" id="inclDividends"> Включить выплаты дивидендов</label>
+      </div>
+      <div class="hint" style="margin-top: 8px;">По умолчанию переводы и дивиденды исключаются (они не требуют согласования). Группировка — отчёт получится тематический + сводка снизу.</div>
+    </fieldset>
+
+    <button class="primary" type="submit" id="generateBtn" disabled>Сформировать документ</button>
+  </form>
+
+  <div id="status"></div>
+  <div id="preview-area" hidden>
+    <div class="toolbar">
+      <div class="stats" id="previewStats"></div>
+      <button class="secondary" type="button" onclick="window.print()">⌘P · Сохранить в PDF</button>
+    </div>
+    <div class="approval-doc" id="approvalDoc"></div>
+  </div>
+</main>
+
+<!-- SheetJS — local only (если файл не загружен, fallback на CDN) -->
+<script src="lib/xlsx.full.min.js" onerror="loadFromCDN()"></script>
+<script>
+function loadFromCDN() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  s.onerror = () => showError('Не удалось загрузить библиотеку xlsx. Проверь интернет или положи файл lib/xlsx.full.min.js рядом.');
+  document.head.appendChild(s);
+}
+
+// ===== State =====
+let xlsRows = null;
+let currentFile = null;
+
+const $ = (id) => document.getElementById(id);
+const dropZone = $('dropZone');
+const xlsInput = $('xls');
+const generateBtn = $('generateBtn');
+
+// ===== File picker / drag-drop =====
+dropZone.addEventListener('click', (e) => {
+  if (e.target !== xlsInput) xlsInput.click();
+});
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = '#1d3a6e';
+  dropZone.style.background = '#fafbff';
+});
+dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = '';
+  dropZone.style.background = '';
+});
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) {
+    handleFile(e.dataTransfer.files[0]);
+  }
+});
+xlsInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  currentFile = file;
+  if (typeof XLSX === 'undefined') {
+    setTimeout(() => handleFile(file), 200);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      // ВАЖНО: raw: true — возвращает нативные типы (числа как числа, даты как Date).
+      // Раньше был raw: false, и SheetJS отдавал ОТФОРМАТИРОВАННЫЕ строки.
+      // Если в xls колонка «Сумма» отформатирована «в миллионах» (display format),
+      // то "1 229 757,39 ₽" превращается в "1,23" — поэтому суммы выглядели маленькими.
+      xlsRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '', raw: true });
+
+      dropZone.classList.add('has-file');
+      $('dropLabel').innerHTML = '<span class="filename">✓ ' + file.name + '</span><br><span style="font-size:12px;color:#6e6e73">' + xlsRows.length + ' строк (включая заголовок)</span>';
+      tryEnableButton();
+      hideError();
+    } catch (err) {
+      showError('Не удалось прочитать файл: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ===== Date defaults =====
+(() => {
+  const today = new Date();
+  const monthAgo = new Date();
+  monthAgo.setMonth(today.getMonth() - 1);
+  $('dateFrom').valueAsDate = monthAgo;
+  $('dateTo').valueAsDate = today;
+})();
+
+// Enable button when ready
+['change', 'input'].forEach(ev => {
+  $('dateFrom').addEventListener(ev, tryEnableButton);
+  $('dateTo').addEventListener(ev, tryEnableButton);
+});
+function tryEnableButton() {
+  generateBtn.disabled = !(xlsRows && $('dateFrom').value && $('dateTo').value);
+}
+
+// ===== Form submission =====
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  generateApproval();
+});
+
+function generateApproval() {
+  hideError();
+  if (!xlsRows || xlsRows.length < 2) { showError('Файл пустой или не загружен'); return; }
+
+  const fromDate = parseDate($('dateFrom').value);
+  const toDate = parseDate($('dateTo').value);
+  toDate.setHours(23, 59, 59, 999);
+
+  if (fromDate > toDate) { showError('Дата «с» позже даты «по»'); return; }
+
+  const inclTransfers = $('inclTransfers').checked;
+  const inclDividends = $('inclDividends').checked;
+
+  // ===== Parse header =====
+  const headers = xlsRows[0].map(h => String(h).trim());
+  const idx = {
+    date: findCol(headers, ['Дата']),
+    num: findCol(headers, ['Номер']),
+    amount: findCol(headers, ['Сумма']),
+    purpose: findCol(headers, ['Назначение платежа', 'Назначение']),
+    payee: findCol(headers, ['Получатель']),
+    state: findCol(headers, ['Состояние']),
+    opType: findCol(headers, ['Вид операции']),
+  };
+
+  const missing = Object.entries(idx).filter(([_, v]) => v === -1).map(([k]) => k);
+  if (missing.length > 0) {
+    showError('В файле не найдены столбцы: ' + missing.join(', ') + '. Убедись, что заголовки в первой строке.');
+    return;
+  }
+
+  // ===== Filter rows =====
+  const filtered = [];
+  for (let i = 1; i < xlsRows.length; i++) {
+    const row = xlsRows[i];
+    const d = parseRowDate(row[idx.date]);
+    if (!d) continue;
+    if (d < fromDate || d > toDate) continue;
+
+    const opType = String(row[idx.opType] || '').trim();
+    if (!inclTransfers && opType.includes('Перевод на другой счет')) continue;
+    if (!inclDividends && (opType.includes('дивиденд') || opType.includes('Дивиденд'))) continue;
+
+    const amount = parseAmount(row[idx.amount]);
+    if (!amount) continue;
+
+    const payment = {
+      date: d,
+      number: String(row[idx.num] || '').trim(),
+      amount,
+      purpose: String(row[idx.purpose] || '').trim(),
+      payee: String(row[idx.payee] || '').trim(),
+      opType: String(row[idx.opType] || '').trim(),
+    };
+    payment.category = categorize(payment);
+    filtered.push(payment);
+  }
+
+  if (filtered.length === 0) {
+    showError('В указанном периоде не найдено платежей (после фильтрации). Проверь даты или включи опции выше.');
+    return;
+  }
+
+  // Sort by date
+  filtered.sort((a, b) => a.date - b.date);
+
+  // ===== Render preview =====
+  const grouped = $('grouped').checked;
+  renderApproval(filtered, fromDate, toDate, grouped);
+  $('preview-area').hidden = false;
+  $('preview-area').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderApproval(rows, from, to, grouped) {
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const fmtDate = (d) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const fmtMoney = (n) => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  $('previewStats').innerHTML = `Платежей: <strong>${rows.length}</strong> · Итого: <strong>${fmtMoney(total)} ₽</strong>` +
+    (grouped ? ' · <strong>Сгруппировано</strong>' : '');
+
+  let html = `<h1>На согласование ${fmtDate(from)} – ${fmtDate(to)}</h1>`;
+
+  if (grouped) {
+    html += renderGrouped(rows, fmtDate, fmtMoney);
+  } else {
+    html += renderFlat(rows, fmtDate, fmtMoney, total);
+  }
+
+  $('approvalDoc').innerHTML = html;
+}
+
+// ===== Плоский рендер (без группировки) =====
+function renderFlat(rows, fmtDate, fmtMoney, total) {
+  let h = `<table>
+    <colgroup>
+      <col style="width:3.5%"><col style="width:7%"><col style="width:9%">
+      <col style="width:10%"><col style="width:48%"><col style="width:22.5%">
+    </colgroup>
+    <thead><tr>
+      <th>№ п/п</th><th>Дата</th><th>Номер</th>
+      <th>Сумма, ₽</th><th>Назначение платежа</th><th>Получатель</th>
+    </tr></thead>
+    <tbody>`;
+
+  rows.forEach((r, i) => {
+    h += `<tr>
+      <td class="num">${i + 1}</td>
+      <td>${fmtDate(r.date)}</td>
+      <td>${escapeHtml(r.number)}</td>
+      <td class="amount">${fmtMoney(r.amount)}</td>
+      <td class="purpose">${escapeHtml(r.purpose)}</td>
+      <td>${escapeHtml(r.payee)}</td>
+    </tr>`;
+  });
+
+  h += `</tbody><tfoot><tr>
+    <td colspan="3" style="text-align:right"><strong>Итого:</strong></td>
+    <td class="amount"><strong>${fmtMoney(total)}</strong></td>
+    <td colspan="2"></td>
+  </tr></tfoot></table>`;
+  return h;
+}
+
+// ===== Сгруппированный рендер (по категориям) =====
+function renderGrouped(rows, fmtDate, fmtMoney) {
+  // Группируем в порядке CATEGORIES
+  const groups = new Map();
+  CATEGORIES.forEach(c => groups.set(c.name, []));
+  rows.forEach(r => groups.get(r.category.name).push(r));
+
+  const grandTotal = rows.reduce((s, r) => s + r.amount, 0);
+  let h = '';
+  let counter = 1;
+  const summary = [];
+
+  // Категории по порядку
+  for (const cat of CATEGORIES) {
+    const list = groups.get(cat.name);
+    if (!list || list.length === 0) continue;
+
+    const catTotal = list.reduce((s, r) => s + r.amount, 0);
+    summary.push({ cat, count: list.length, total: catTotal });
+
+    // Заголовок категории
+    h += `<div class="cat-block" style="--cat-bg:${cat.bg};--cat-accent:${cat.accent};">
+      <div class="cat-header">
+        <span class="cat-name">▌ ${escapeHtml(cat.name)}</span>
+        <span class="cat-meta">${list.length} пл. · ${fmtMoney(catTotal)} ₽</span>
+      </div>`;
+
+    h += `<table>
+      <colgroup>
+        <col style="width:3.5%"><col style="width:7%"><col style="width:9%">
+        <col style="width:10%"><col style="width:48%"><col style="width:22.5%">
+      </colgroup>
+      <thead><tr>
+        <th>№ п/п</th><th>Дата</th><th>Номер</th>
+        <th>Сумма, ₽</th><th>Назначение платежа</th><th>Получатель</th>
+      </tr></thead>
+      <tbody>`;
+
+    list.forEach(r => {
+      h += `<tr>
+        <td class="num">${counter++}</td>
+        <td>${fmtDate(r.date)}</td>
+        <td>${escapeHtml(r.number)}</td>
+        <td class="amount">${fmtMoney(r.amount)}</td>
+        <td class="purpose">${escapeHtml(r.purpose)}</td>
+        <td>${escapeHtml(r.payee)}</td>
+      </tr>`;
+    });
+
+    h += `</tbody><tfoot><tr>
+      <td colspan="3" style="text-align:right"><strong>Итого ${escapeHtml(cat.name)}:</strong></td>
+      <td class="amount"><strong>${fmtMoney(catTotal)}</strong></td>
+      <td colspan="2"></td>
+    </tr></tfoot></table></div>`;
+  }
+
+  // Сводная таблица
+  h += `<h2 class="summary-title">Сводка по категориям</h2>`;
+  h += `<table class="summary-table">
+    <colgroup>
+      <col style="width:8%"><col style="width:42%">
+      <col style="width:14%"><col style="width:22%"><col style="width:14%">
+    </colgroup>
+    <thead><tr>
+      <th></th><th>Категория</th><th>Платежей</th>
+      <th>Сумма, ₽</th><th>Доля</th>
+    </tr></thead>
+    <tbody>`;
+  for (const s of summary) {
+    const pct = grandTotal ? (s.total / grandTotal * 100) : 0;
+    h += `<tr>
+      <td class="cat-swatch" style="background:${s.cat.bg};border-left:6px solid ${s.cat.accent};"></td>
+      <td>${escapeHtml(s.cat.name)}</td>
+      <td class="num">${s.count}</td>
+      <td class="amount">${fmtMoney(s.total)}</td>
+      <td class="amount">${pct.toFixed(1)}%</td>
+    </tr>`;
+  }
+  h += `</tbody><tfoot><tr>
+    <td></td>
+    <td><strong>ИТОГО</strong></td>
+    <td class="num"><strong>${rows.length}</strong></td>
+    <td class="amount"><strong>${fmtMoney(grandTotal)}</strong></td>
+    <td class="amount"><strong>100%</strong></td>
+  </tr></tfoot></table>`;
+
+  return h;
+}
+
+// ===== Helpers =====
+function findCol(headers, candidates) {
+  for (const c of candidates) {
+    const i = headers.findIndex(h => h.toLowerCase().includes(c.toLowerCase()));
+    if (i !== -1) return i;
+  }
+  return -1;
+}
+function parseDate(input) {
+  // input: yyyy-mm-dd from <input type=date>
+  const [y, m, d] = input.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function parseRowDate(v) {
+  if (v instanceof Date) return v;
+  if (typeof v === 'string') {
+    // dd.mm.yyyy or dd/mm/yyyy
+    const m = v.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    // yyyy-mm-dd
+    const m2 = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m2) return new Date(+m2[1], +m2[2] - 1, +m2[3]);
+  }
+  if (typeof v === 'number') {
+    // Excel serial date
+    return new Date((v - 25569) * 86400 * 1000);
+  }
+  return null;
+}
+function parseAmount(v) {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') {
+    // Убираем пробелы (regular, NBSP  , narrow NBSP  ) и валюту
+    let s = v.replace(/[\s   ₽$€]/g, '');
+    if (!s) return 0;
+    // Поддержка форматов "1,229,757.39" (US) и "1 229 757,39" (RU).
+    // ПОСЛЕДНИЙ . или , = десятичный разделитель, всё остальное — тысячные.
+    const lastDot = s.lastIndexOf('.');
+    const lastComma = s.lastIndexOf(',');
+    const decimalPos = Math.max(lastDot, lastComma);
+    if (decimalPos !== -1) {
+      const after = s.substring(decimalPos + 1);
+      if (/^\d{1,2}$/.test(after)) {
+        // 1–2 цифры после = точно дробная часть
+        s = s.substring(0, decimalPos).replace(/[.,]/g, '') + '.' + after;
+      } else if (/^\d{3}$/.test(after) && (s.match(/[.,]/g) || []).length > 1) {
+        // 3 цифры + были другие разделители = тысячные везде, без дробной
+        s = s.replace(/[.,]/g, '');
+      } else {
+        s = s.substring(0, decimalPos).replace(/[.,]/g, '') + '.' + after;
+      }
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  return 0;
+}
+// ===== Категории платежей =====
+const CATEGORIES = [
+  {
+    name: 'Зарплата',
+    bg: '#F3E8FF', accent: '#8B5CF6',
+    opTypes: ['Перечисление заработной платы работнику'],
+    recKw: [], purKw: [],
+  },
+  {
+    name: 'Налоги и взносы',
+    bg: '#FFF3CD', accent: '#F59E0B',
+    opTypes: ['Уплата налога'],
+    recKw: ['ФНС', 'ОСФР', 'СФР'],
+    purKw: ['страховые взносы', 'несчастных случаев'],
+  },
+  {
+    name: 'Электроэнергия',
+    bg: '#E8F4FD', accent: '#3B82F6',
+    opTypes: [],
+    recKw: ['МОСЭНЕРГОСБЫТ', 'ПЕТЕРБУРГСКАЯ СБЫТОВАЯ', 'ЭНЕРГОСБЫТ'],
+    purKw: ['электроэнерг', 'электроснабж', 'энергоснабж'],
+  },
+  {
+    name: 'Стройка и CAPEX',
+    bg: '#DCFCE7', accent: '#10B981',
+    opTypes: [],
+    recKw: [],
+    purKw: ['аварийно-восстанов', 'аварийно восстанов', 'разрешит',
+            'монтаж', 'подключ', 'башн', 'опор', 'фундамент', 'мачт',
+            'антенн', 'демонтаж', 'реконструкц',
+            'технич.обсл', 'техническ обслуж',
+            'mos0', 'ms0', 'ms1', 'ms2', 'ms3', 'ms4', 'ms5'],
+  },
+  {
+    name: 'Аренда и земля',
+    bg: '#FEF9E7', accent: '#D97706',
+    opTypes: [],
+    recKw: ['КОМИТЕТ ПО УПРАВЛЕНИЮ', 'БАРВИХА', 'ИМУЩЕСТВ'],
+    purKw: ['аренд', 'земел', 'зу ', 'субаренд'],
+  },
+  {
+    name: 'Займы',
+    bg: '#FEE2E2', accent: '#EF4444',
+    opTypes: ['Возврат займа контрагенту'],
+    recKw: [],
+    purKw: ['погашени', 'основной долг', 'долг по договору займа'],
+  },
+  {
+    name: 'Транспорт',
+    bg: '#F0FDF4', accent: '#059669',
+    opTypes: [],
+    recKw: ['ЯНДЕКС.ТАКСИ', 'ТАКСИ'],
+    purKw: ['такси', 'перевозк'],
+  },
+  {
+    name: 'Операционные',
+    bg: '#F8FAFC', accent: '#64748B',
+    opTypes: [], recKw: [], purKw: [],
+    isDefault: true,
+  },
+];
+
+function categorize(payment) {
+  const op  = (payment.opType   || '').toLowerCase();
+  const rec = (payment.payee    || '').toUpperCase();
+  const pur = (payment.purpose  || '').toLowerCase();
+  for (const cat of CATEGORIES) {
+    if (cat.isDefault) return cat;
+    if (cat.opTypes.some(ot => op.includes(ot.toLowerCase()))) return cat;
+    if (cat.recKw.some(kw => rec.includes(kw.toUpperCase()))) return cat;
+    const purShort = pur.substring(0, 80);
+    if (cat.purKw.some(kw => purShort.includes(kw.toLowerCase()))) return cat;
+  }
+  return CATEGORIES[CATEGORIES.length - 1];
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function showError(msg) {
+  $('status').innerHTML = '<div class="error">⚠ ' + escapeHtml(msg) + '</div>';
+}
+function hideError() { $('status').innerHTML = ''; }
+</script>
+</body>
+</html>
